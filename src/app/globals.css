@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primary: #7851A9;
+    --primary-dark: #5C3D8F;
+    --primary-light: #9B7CC5;
+    --primary-faint: #F5F2FA;
+    --accent: #C9A84C;
+    --accent-hover: #B89640;
+
+    --text-primary: #1A1025;
+    --text-body: #4A4458;
+    --text-muted: #8B839A;
+    --text-onPurple: #FFFFFF;
+
+    --bg: #FFFFFF;
+    --bg-alt: #FAFAFA;
+    --bg-card: #FFFFFF;
+
+    --border-light: #EEEAF2;
+    --border-focus: #7851A9;
+
+    --success: #16A34A;
+    --warning: #F59E0B;
+    --error: #DC2626;
+    --sale: #E11D48;
+
+    /* Shadcn base variables */
+    --background: 0 0% 100%;
+    --foreground: 270 39% 11%;
+    --border: 270 20% 94%;
+    --input: 270 20% 94%;
+    --ring: 266 35% 49%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-white text-text-body font-sans;
+    scroll-behavior: smooth;
+  }
+
+  /* Typography overrides */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply text-text-primary font-bold;
+  }
+}
+
+/* Global transition defaults from requirements */
+button,
+a,
+.interactive {
+  transition: background-color 50ms, color 50ms, box-shadow 50ms, transform 50ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+button:active,
+a:active {
+  transform: scale(0.98);
+  transition-duration: 30ms !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAFAFA;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #EEEAF2;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8B839A;
+}
+
+/* Selection Highlight */
+::selection {
+  background: #7851A9;
+  color: #FFFFFF;
+}
+
+/* Hide scrollbar for category tabs but allow scrolling */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  /* IE and Edge */
+  scrollbar-width: none;
+  /* Firefox */
+}
