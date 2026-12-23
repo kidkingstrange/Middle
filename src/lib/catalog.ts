@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Product, Review } from "@/types";
-import { hasDatabase } from "./config";
+import { db, hasDatabase } from "./config";
 import { isReduced, saving } from "./pricing";
 import demo from "./demo-products.json";
 
@@ -20,6 +20,7 @@ const demoProducts: Product[] = demo.map((p, i) => ({
 export const cachedFetch: typeof fetch = (url, init) => fetch(url, { ...init, next: { revalidate: 60, tags: ["shop"] } });
 
 const reader = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    db,
     auth: { persistSession: false }, // no cookies, so pages can be cached
     global: { fetch: cachedFetch },
 });

@@ -77,6 +77,14 @@ export async function POST(req: NextRequest) {
     const total = subtotal + shipping_cost;
     const reference = `mid_${randomUUID()}`;
     const { data: { user } } = await createClient().auth.getUser();
+    // Logins are shared with any other app in this Supabase project, so this may be their first visit here.
+    if (user) {
+        const { error } = await db.from("customers").upsert({ id: user.id, email: user.email }, { onConflict: "id", ignoreDuplicates: true });
+        if (error) {
+            console.error("Checkout could not save the customer:", error);
+            return fail("Something went wrong on our side. You have not been charged.", 500);
+        }
+    }
 
     const { data: order, error: orderError } = await db.from("orders").insert({
         customer_id: user?.id ?? null, email, phone, customer_name: name,

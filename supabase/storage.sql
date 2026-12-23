@@ -24,21 +24,21 @@ create policy "Admins can upload product images"
   on storage.objects for insert 
   with check (
     bucket_id = 'product-images' and
-    (select public.is_admin(auth.uid()))
+    (select middle.is_admin(auth.uid()))
   );
 
 create policy "Admins can update product images" 
   on storage.objects for update 
   using (
     bucket_id = 'product-images' and
-    (select public.is_admin(auth.uid()))
+    (select middle.is_admin(auth.uid()))
   );
 
 create policy "Admins can delete product images" 
   on storage.objects for delete 
   using (
     bucket_id = 'product-images' and
-    (select public.is_admin(auth.uid()))
+    (select middle.is_admin(auth.uid()))
   );
 
 
@@ -51,5 +51,5 @@ create policy "Admins can manage digital files"
   on storage.objects for all 
   using (
     bucket_id = 'digital-products' and
-    (select public.is_admin(auth.uid()))
+    (select middle.is_admin(auth.uid()))
   );

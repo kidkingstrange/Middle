@@ -40,7 +40,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             if (mode === "register") {
                 const { data, error } = await auth.signUp({
                     email, password: f.password,
-                    options: { data: { first_name: f.first_name.trim(), last_name: f.last_name.trim() }, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}` },
+                    options: { data: { shop: "middle", first_name: f.first_name.trim(), last_name: f.last_name.trim() }, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}` },
                 });
                 if (error) throw error;
                 if (data.session) return go(next);

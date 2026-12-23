@@ -6,6 +6,9 @@ export const store = {
     lowStock: 5,
 };
 
+/** The shop's own section of the database. See supabase/migrations/0001_initial.sql. */
+export const db = { schema: "middle" } as const;
+
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 /** False until real Supabase keys are set; the shop then shows its sample catalogue. */
 export const hasDatabase = Boolean(url && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && !url.includes("your-project-ref"));

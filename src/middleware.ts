@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { hasDatabase } from "@/lib/config";
+import { db, hasDatabase } from "@/lib/config";
 
 /** Keeps the login fresh and guards the pages that need one. Checkout is open to guests. */
 export async function middleware(request: NextRequest) {
@@ -8,6 +8,7 @@ export async function middleware(request: NextRequest) {
     if (!hasDatabase) return response;
 
     const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+        db,
         cookies: {
             getAll: () => request.cookies.getAll(),
             setAll(list) {

@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { hasDatabase } from "./config";
+import { db as shop, hasDatabase } from "./config";
 import { cachedFetch } from "./catalog";
 
 /** What the owner edits under Admin > Settings. Empty text means "not shown in the shop". */
@@ -24,6 +24,7 @@ const DEFAULTS: Settings = {
 export async function getSettings({ fresh = false } = {}): Promise<Settings> {
     if (!hasDatabase) return DEFAULTS;
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+        db: shop,
         auth: { persistSession: false },
         global: { fetch: fresh ? (url, init) => fetch(url, { ...init, cache: "no-store" }) : cachedFetch },
     });

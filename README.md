@@ -13,10 +13,10 @@ With no keys it runs on a sample catalogue (`src/lib/demo-products.json`) with a
 
 ## Go live
 
-1. **Database.** In the Supabase SQL editor run, in order: `supabase/migrations/0001_initial.sql`, `0002_secure_checkout.sql`, `0003_sizes_settings_reviews.sql`, then `supabase/storage.sql`. If the original schema is already there, skip 0001. `supabase/seed.sql` adds sample products and is optional.
+1. **Database.** In the Supabase SQL editor run, in order: `supabase/migrations/0001_initial.sql`, `0002_secure_checkout.sql`, `0003_sizes_settings_reviews.sql`, then `supabase/storage.sql`. They create a separate `middle` schema, so the shop can share a Supabase project with another app. Then add `middle` under Project Settings -> Data API -> Exposed schemas, and add `https://<your site>/**` under Authentication -> URL Configuration -> Redirect URLs. `supabase/seed.sql` adds sample products and is optional.
 2. **Keys.** Copy `.env.example` to `.env.local` and fill it in. Set the same values on your host.
 3. **Paystack.** Set the webhook to `https://<your site>/api/webhooks/paystack`.
-4. **Admin.** Create an account in the shop, then run `update public.customers set is_admin = true where email = '<you>';`
+4. **Admin.** Create an account in the shop, then run `update middle.customers set is_admin = true where email = '<you>';`
 5. **Settings.** In the shop's admin, open Settings: delivery fee, delivery times, returns policy, contact details, and where order alerts go.
 6. **Email.** Receipts, delivery updates, order alerts and campaigns need `RESEND_API_KEY` and `EMAIL_FROM`. Without them the shop still sells, silently.
 
