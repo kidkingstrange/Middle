@@ -1,136 +1,112 @@
-import { createClient } from "@/lib/supabase/server";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import Image from "next/image";
-import { formatCurrency } from "@/lib/utils";
-import { Package, FileIcon, ShieldCheck, Truck } from "lucide-react";
-import { AddToCartButton } from "./AddToCartButton";
+import { getProducts, getReviews } from "@/lib/catalog";
+import { isSoldOut, saving } from "@/lib/pricing";
+import { store } from "@/lib/config";
+import { getSettings } from "@/lib/settings";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { AddToBag } from "@/components/storefront/AddToBag";
+import { Gallery } from "@/components/storefront/Gallery";
+import { Stars } from "@/components/storefront/Stars";
+import { Price } from "@/components/storefront/Price";
+import { ProductGrid, SaveButton } from "@/components/storefront/ProductCard";
 
-export const revalidate = 3600;
+export const revalidate = 60;
 
-export default async function SingleProductPage({
-    params,
-}: {
-    params: { slug: string }
-}) {
-    const supabase = createClient();
-    const { slug } = params;
+type Props = { params: { slug: string } };
+const find = async (slug: string) => {
+    const products = await getProducts();
+    return { products, product: products.find((p) => p.slug === slug) };
+};
 
-    const { data: product } = await supabase
-        .from('products')
-        .select('*')
-        .eq('slug', slug)
-        .eq('is_active', true)
-        .single();
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const { product } = await find(params.slug);
+    if (!product) return { title: "Not found" };
+    const description = product.description?.slice(0, 160) ?? undefined;
+    return {
+        title: product.name, description, alternates: { canonical: `/products/${product.slug}` },
+        openGraph: { title: `${product.name}, ${formatCurrency(product.price)}`, description, images: product.images.slice(0, 1) },
+    };
+}
 
-    if (!product) {
-        notFound();
-    }
-
-    const primaryImage = product.images?.[0] || null;
+export default async function ProductPage({ params }: Props) {
+    const { products, product } = await find(params.slug);
+    if (!product) notFound();
+    const [reviews, shop] = await Promise.all([getReviews(product.id), getSettings()]);
+    const average = reviews.length ? Math.round((reviews.reduce((n, r) => n + r.rating, 0) / reviews.length) * 10) / 10 : 0;
+    const others = products.filter((p) => p.id !== product.id && !isSoldOut(p));
+    const related = [...others.filter((p) => p.category === product.category), ...others.filter((p) => p.category !== product.category && p.product_type === product.product_type)].slice(0, 4);
+    const physical = product.product_type === "physical";
+    const url = `${store.url}/products/${product.slug}`;
+    const jsonLd = {
+        "@context": "https://schema.org", "@type": "Product", name: product.name, description: product.description, image: product.images,
+        offers: { "@type": "Offer", url, price: product.price, priceCurrency: "NGN", availability: `https://schema.org/${isSoldOut(product) ? "OutOfStock" : "InStock"}` },
+        ...(reviews.length && { aggregateRating: { "@type": "AggregateRating", ratingValue: average, reviewCount: reviews.length } }),
+    };
+    const facts: [string, React.ReactNode][] = (physical ? [
+        ["Delivery", [`${formatCurrency(shop.deliveryFee)} per order to any state, however many items you buy.`, shop.freeDeliveryOver && `Free from ${formatCurrency(shop.freeDeliveryOver)}.`, shop.deliveryTime].filter(Boolean).join(" ")],
+        ["Payment", "Card, bank transfer or USSD through Paystack. We never see your card details."],
+        ["Tracking", "You get a private order page that shows when it is packed, sent and delivered."],
+        ...(shop.returnsPolicy ? [["Returns", <Link key="r" href="/returns" className="link">See how returns work</Link>]] : []),
+    ] : [
+        ["Delivery", "Your download link appears as soon as the payment clears."],
+        ["Payment", "Card, bank transfer or USSD through Paystack. We never see your card details."],
+        ["Access", "Come back to your private order page whenever you need the file again."],
+    ]) as [string, React.ReactNode][];
 
     return (
-        <div className="w-full bg-white">
-            <div className="container py-12 md:py-24">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
-
-                    {/* Image Gallery Column */}
-                    <div className="flex flex-col gap-4">
-                        <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-primary-faint flex items-center justify-center border border-primary/10">
-                            {primaryImage ? (
-                                <Image
-                                    src={primaryImage}
-                                    alt={product.name}
-                                    fill
-                                    className="object-cover object-center"
-                                    sizes="(min-width: 1024px) 50vw, 100vw"
-                                    priority
-                                />
-                            ) : (
-                                <div className="text-primary/30 flex flex-col items-center">
-                                    {product.product_type === 'digital' ? <FileIcon className="w-24 h-24 mb-4" /> : <Package className="w-24 h-24 mb-4" />}
-                                    <span className="text-sm font-medium uppercase tracking-widest">{product.product_type} product</span>
-                                </div>
-                            )}
-
-                            {/* Badge */}
-                            {product.product_type === 'digital' && (
-                                <span className="absolute top-4 left-4 bg-primary-dark text-white text-xs font-bold px-3 py-1 rounded-sm shadow-md uppercase tracking-wider z-10">
-                                    Digital Download
-                                </span>
-                            )}
-                        </div>
+        <>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+            <div className="mx-auto max-w-[1440px] sm:px-4 md:px-8 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-12 lg:pt-8 xl:gap-20 xl:px-12">
+                <Gallery images={product.images} name={product.name} />
+                <div className="px-4 pb-16 pt-6 sm:px-0 lg:sticky lg:top-24 lg:self-start lg:pt-2">
+                    {product.category && <Link href={`/products?category=${encodeURIComponent(product.category)}`} className="link inline-flex min-h-8 items-center text-sub">{product.category}</Link>}
+                    <div className="mt-1 flex items-start justify-between gap-4">
+                        <h1 className="text-4xl leading-[1.08] xl:text-5xl">{product.name}</h1>
+                        <SaveButton product={product} className="-mr-2 shrink-0 hover:bg-mist" />
                     </div>
-
-                    {/* Product Details Column */}
-                    <div className="flex flex-col justify-center">
-                        <div className="mb-2">
-                            <a href="/products" className="text-sm font-medium text-neutral-500 hover:text-primary transition-colors lowercase">
-                                {product.category || 'All products'}
-                            </a>
-                        </div>
-
-                        <h1 className="text-3xl md:text-5xl font-serif font-bold text-neutral-900 mb-4 leading-tight">
-                            {product.name}
-                        </h1>
-
-                        <div className="flex items-center gap-4 mb-6 pb-6 border-b border-primary/10">
-                            <span className="text-3xl font-semibold text-neutral-900 tabular-nums">
-                                {formatCurrency(product.price)}
-                            </span>
-                            {product.compare_at_price && product.compare_at_price > product.price && (
-                                <span className="text-xl font-medium text-neutral-400 line-through tabular-nums">
-                                    {formatCurrency(product.compare_at_price)}
-                                </span>
-                            )}
-                            {product.compare_at_price && product.compare_at_price > product.price && (
-                                <span className="bg-accent text-neutral-900 text-sm font-bold px-3 py-1 rounded-full shadow-sm ml-auto">
-                                    Sale
-                                </span>
-                            )}
-                        </div>
-
-                        {/* Description */}
-                        <div className="prose prose-neutral max-w-none text-neutral-600 mb-8 leading-relaxed">
-                            {product.description ? (
-                                <p className="whitespace-pre-line">{product.description}</p>
-                            ) : (
-                                <p className="italic">No description provided for this product.</p>
-                            )}
-                        </div>
-
-                        {/* Interactive Client Component for Cart */}
-                        <div className="mb-10 p-6 bg-primary-faint/30 rounded-xl border border-primary/5">
-                            <AddToCartButton product={product} />
-                        </div>
-
-                        {/* Value Props */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-primary/10">
-                            <div className="flex items-center gap-3 text-sm font-medium text-neutral-600">
-                                <div className="w-10 h-10 rounded-full bg-primary-faint flex items-center justify-center text-primary-dark shrink-0">
-                                    <ShieldCheck className="w-5 h-5" />
-                                </div>
-                                Secure Payment Via Paystack
-                            </div>
-                            {product.product_type === 'digital' ? (
-                                <div className="flex items-center gap-3 text-sm font-medium text-neutral-600">
-                                    <div className="w-10 h-10 rounded-full bg-primary-faint flex items-center justify-center text-primary-dark shrink-0">
-                                        <FileIcon className="w-5 h-5" />
-                                    </div>
-                                    Instant Download Delivery
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-3 text-sm font-medium text-neutral-600">
-                                    <div className="w-10 h-10 rounded-full bg-primary-faint flex items-center justify-center text-primary-dark shrink-0">
-                                        <Truck className="w-5 h-5" />
-                                    </div>
-                                    Fast NGN Shipping
-                                </div>
-                            )}
-                        </div>
-
-                    </div>
+                    <p className="mt-4 flex flex-wrap items-baseline gap-x-4 text-2xl">
+                        <Price price={product.price} compareAt={product.compare_at_price} />
+                        {saving(product) > 0 && <span className="text-base text-sub">You save {formatCurrency(saving(product))}</span>}
+                    </p>
+                    {reviews.length > 0 && <a href="#reviews" className="mt-2 inline-flex min-h-11 items-center gap-2 text-lg"><Stars value={average} /><span className="link text-base">{average} from {reviews.length} {reviews.length === 1 ? "review" : "reviews"}</span></a>}
+                    {product.description && <p className="mt-6 max-w-prose whitespace-pre-line text-lg leading-relaxed">{product.description}</p>}
+                    <div className="mt-8"><AddToBag product={product} /></div>
+                    <dl className="mt-8 divide-y border-y text-[15px]">
+                        {facts.map(([term, detail]) => <div key={term} className="grid grid-cols-[6rem_1fr] gap-3 py-4"><dt className="font-medium">{term}</dt><dd className="text-sub">{detail}</dd></div>)}
+                    </dl>
+                    <p className="mt-4 flex flex-wrap gap-x-6">
+                        <a href={`https://wa.me/?text=${encodeURIComponent(`${product.name}, ${formatCurrency(product.price)}\n${url}`)}`} target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center">Share on WhatsApp</a>
+                        {shop.whatsapp && <a href={`https://wa.me/${shop.whatsapp}?text=${encodeURIComponent(`Hello, I have a question about ${product.name}: ${url}`)}`} target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center">Ask a question</a>}
+                    </p>
                 </div>
             </div>
-        </div>
+            {reviews.length > 0 && (
+                <section id="reviews" className="container pb-16 lg:pt-16">
+                    <div className="grid gap-x-16 gap-y-8 border-t pt-12 lg:grid-cols-[1fr_2.2fr]">
+                        <div>
+                            <h2 className="h-section">From people who bought it</h2>
+                            <p className="mt-4 flex items-center gap-3 text-2xl"><Stars value={average} /> {average}</p>
+                            <p className="mt-2 text-sub">Only delivered orders can leave a review.</p>
+                        </div>
+                        <ul className="divide-y">
+                            {reviews.map((r) => (
+                                <li key={r.id} className="py-6 first:pt-0">
+                                    <p className="flex flex-wrap items-center gap-x-3"><Stars value={r.rating} /><b className="font-semibold">{r.name}</b><span className="text-sm text-sub">{formatDate(r.created_at)}</span></p>
+                                    {r.body && <p className="mt-2 max-w-prose whitespace-pre-line text-lg leading-relaxed">{r.body}</p>}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </section>
+            )}
+            {related.length > 0 && (
+                <section className="container pb-20 lg:pt-16">
+                    <h2 className="h-section mb-7">You might also like</h2>
+                    <ProductGrid products={related} row />
+                </section>
+            )}
+        </>
     );
 }

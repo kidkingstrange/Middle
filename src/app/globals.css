@@ -3,109 +3,30 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --primary: #7851A9;
-    --primary-dark: #5C3D8F;
-    --primary-light: #9B7CC5;
-    --primary-faint: #F5F2FA;
-    --accent: #C9A84C;
-    --accent-hover: #B89640;
-
-    --text-primary: #1A1025;
-    --text-body: #4A4458;
-    --text-muted: #8B839A;
-    --text-onPurple: #FFFFFF;
-
-    --bg: #FFFFFF;
-    --bg-alt: #FAFAFA;
-    --bg-card: #FFFFFF;
-
-    --border-light: #EEEAF2;
-    --border-focus: #7851A9;
-
-    --success: #16A34A;
-    --warning: #F59E0B;
-    --error: #DC2626;
-    --sale: #E11D48;
-
-    /* Shadcn base variables */
-    --background: 0 0% 100%;
-    --foreground: 270 39% 11%;
-    --border: 270 20% 94%;
-    --input: 270 20% 94%;
-    --ring: 266 35% 49%;
-    --radius: 0.5rem;
-  }
+  * { @apply border-line; }
+  html { color-scheme: light; scroll-padding-top: 5rem; }
+  body { @apply bg-white text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-semibold; text-wrap: balance; letter-spacing: -0.025em; }
+  :focus-visible { outline: 2px solid theme("colors.plum.DEFAULT"); outline-offset: 2px; }
+  .on-dark :focus-visible { outline-color: #fff; }
+  ::selection { @apply bg-plum text-white; }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-white text-text-body font-sans;
-    scroll-behavior: smooth;
-  }
-
-  /* Typography overrides */
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    @apply text-text-primary font-bold;
-  }
+@layer components {
+  .container { @apply mx-auto w-full max-w-[1440px] px-4 md:px-8 xl:px-12; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-6 text-base font-medium transition-colors disabled:pointer-events-none disabled:opacity-50; }
+  .btn-primary { @apply btn bg-plum text-white hover:bg-plum-deep; }
+  .btn-light { @apply btn bg-white text-plum hover:bg-lilac; }
+  .btn-outline { @apply btn border border-input bg-white text-ink hover:border-plum hover:bg-mist; }
+  .link { @apply underline decoration-1 underline-offset-4 hover:decoration-2; }
+  .field { @apply block h-12 w-full rounded-md border border-input bg-white px-3.5 text-base text-ink placeholder:text-sub focus:border-plum focus:outline-none focus:ring-1 focus:ring-plum; }
+  textarea.field { @apply h-auto py-3; }
+  .label { @apply mb-1.5 block text-sm font-medium; }
+  .scroll-strip { @apply overflow-x-auto; scrollbar-width: none; }
+  .scroll-strip::-webkit-scrollbar { display: none; }
+  .h-section { @apply text-3xl md:text-4xl; }
 }
 
-/* Global transition defaults from requirements */
-button,
-a,
-.interactive {
-  transition: background-color 50ms, color 50ms, box-shadow 50ms, transform 50ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1) !important;
-}
-
-button:active,
-a:active {
-  transform: scale(0.98);
-  transition-duration: 30ms !important;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #FAFAFA;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #EEEAF2;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #8B839A;
-}
-
-/* Selection Highlight */
-::selection {
-  background: #7851A9;
-  color: #FFFFFF;
-}
-
-/* Hide scrollbar for category tabs but allow scrolling */
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  /* IE and Edge */
-  scrollbar-width: none;
-  /* Firefox */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

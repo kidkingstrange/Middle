@@ -7,10 +7,10 @@
 insert into storage.buckets (id, name, public) 
 values 
   ('product-images', 'product-images', true),
-  ('digital-products', 'digital-products', false);
+  ('digital-products', 'digital-products', false)
+on conflict (id) do nothing;
 
--- Enable RLS on storage.objects
-alter table storage.objects enable row level security;
+-- Supabase already enables row level security on storage.objects.
 
 -- ==========================================
 -- Product Images Policies (Public Read, Admin Write)
@@ -24,21 +24,21 @@ create policy "Admins can upload product images"
   on storage.objects for insert 
   with check (
     bucket_id = 'product-images' and
-    exists (select 1 from public.customers where id = auth.uid() and is_admin = true)
+    (select public.is_admin(auth.uid()))
   );
 
 create policy "Admins can update product images" 
   on storage.objects for update 
   using (
     bucket_id = 'product-images' and
-    exists (select 1 from public.customers where id = auth.uid() and is_admin = true)
+    (select public.is_admin(auth.uid()))
   );
 
 create policy "Admins can delete product images" 
   on storage.objects for delete 
   using (
     bucket_id = 'product-images' and
-    exists (select 1 from public.customers where id = auth.uid() and is_admin = true)
+    (select public.is_admin(auth.uid()))
   );
 
 
@@ -51,5 +51,5 @@ create policy "Admins can manage digital files"
   on storage.objects for all 
   using (
     bucket_id = 'digital-products' and
-    exists (select 1 from public.customers where id = auth.uid() and is_admin = true)
+    (select public.is_admin(auth.uid()))
   );

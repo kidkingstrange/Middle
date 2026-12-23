@@ -1,99 +1,71 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { Product, ProductType } from "@/types";
+import { stockOf } from "@/lib/pricing";
 
 export interface CartItem {
-    id: string;
     product_id: string;
+    slug: string;
     name: string;
     price: number;
     quantity: number;
-    image_url?: string | null;
-    product_type: 'physical' | 'digital';
+    image_url: string | null;
+    product_type: ProductType;
+    /** Of the chosen size, when there is one. */
     stock_quantity: number;
+    option?: string | null;
 }
+
+/** The same product in two sizes is two lines. */
+export const lineKey = (i: { product_id: string; option?: string | null }) => `${i.product_id}|${i.option ?? ""}`;
 
 interface CartState {
     items: CartItem[];
-    addItem: (item: Omit<CartItem, 'id'>) => void;
-    removeItem: (id: string) => void;
-    updateQuantity: (id: string, quantity: number) => void;
-    clearCart: () => void;
-    getCartTotal: () => number;
-    getCartCount: () => number;
+    saved: string[];
+    open: boolean;
+    setOpen: (open: boolean) => void;
+    add: (product: Product, quantity?: number, option?: string | null) => void;
+    remove: (key: string) => void;
+    setQuantity: (key: string, quantity: number) => void;
+    applyStock: (problems: { product_id: string; option?: string | null; available: number }[]) => void;
+    clear: () => void;
+    toggleSaved: (productId: string) => void;
 }
 
-export const useCartStore = create<CartState>()(
+const limit = (i: Pick<CartItem, "product_type" | "stock_quantity">, n: number) =>
+    i.product_type === "digital" ? 1 : Math.max(1, Math.min(n, i.stock_quantity, 99));
+
+export const useCart = create<CartState>()(
     persist(
-        (set, get) => ({
+        (set) => ({
             items: [],
-
-            addItem: (newItem) => set((state) => {
-                const existingItemIndex = state.items.findIndex(
-                    item => item.product_id === newItem.product_id
-                );
-
-                if (existingItemIndex > -1) {
-                    // Item exists, update quantity
-                    const updatedItems = [...state.items];
-                    const existingItem = updatedItems[existingItemIndex];
-
-                    // Don't exceed stock for physical items
-                    let newQuantity = existingItem.quantity + newItem.quantity;
-                    if (newItem.product_type === 'physical' && newQuantity > newItem.stock_quantity) {
-                        newQuantity = newItem.stock_quantity;
-                    }
-
-                    // Digital items can only have quantity 1 conceptually.
-                    if (newItem.product_type === 'digital') {
-                        newQuantity = 1;
-                    }
-
-                    updatedItems[existingItemIndex] = {
-                        ...existingItem,
-                        quantity: Math.max(1, newQuantity)
-                    };
-                    return { items: updatedItems };
-                }
-
-                // New item
-                const id = crypto.randomUUID();
-                return {
-                    items: [...state.items, {
-                        ...newItem,
-                        id,
-                        quantity: newItem.product_type === 'digital' ? 1 : Math.min(newItem.quantity, newItem.stock_quantity)
-                    }]
+            saved: [],
+            open: false,
+            setOpen: (open) => set({ open }),
+            add: (p, quantity = 1, option = null) => set((s) => {
+                const before = s.items.find((i) => lineKey(i) === lineKey({ product_id: p.id, option }));
+                const item: CartItem = {
+                    product_id: p.id, slug: p.slug, name: p.name, price: p.price, image_url: p.images[0] ?? null,
+                    product_type: p.product_type, stock_quantity: stockOf(p, option) ?? 0, option, quantity: 1,
                 };
+                item.quantity = limit(item, (before?.quantity ?? 0) + quantity);
+                return { items: before ? s.items.map((i) => (i === before ? item : i)) : [...s.items, item] };
             }),
-
-            removeItem: (id) => set((state) => ({
-                items: state.items.filter(item => item.id !== id)
+            remove: (key) => set((s) => ({ items: s.items.filter((i) => lineKey(i) !== key) })),
+            setQuantity: (key, n) => set((s) => ({ items: s.items.map((i) => (lineKey(i) === key ? { ...i, quantity: limit(i, n) } : i)) })),
+            applyStock: (problems) => set((s) => ({
+                items: s.items.flatMap((i) => {
+                    const p = problems.find((x) => lineKey(x) === lineKey(i));
+                    if (!p) return [i];
+                    return p.available > 0 ? [{ ...i, stock_quantity: p.available, quantity: Math.min(i.quantity, p.available) }] : [];
+                }),
             })),
-
-            updateQuantity: (id, quantity) => set((state) => ({
-                items: state.items.map(item => {
-                    if (item.id === id) {
-                        // Enforce stock limits
-                        const safeQuantity = item.product_type === 'digital' ? 1 :
-                            Math.min(Math.max(1, quantity), item.stock_quantity);
-                        return { ...item, quantity: safeQuantity };
-                    }
-                    return item;
-                })
-            })),
-
-            clearCart: () => set({ items: [] }),
-
-            getCartTotal: () => {
-                return get().items.reduce((total, item) => total + (item.price * item.quantity), 0);
-            },
-
-            getCartCount: () => {
-                return get().items.reduce((count, item) => count + item.quantity, 0);
-            }
+            clear: () => set({ items: [] }),
+            toggleSaved: (id) => set((s) => ({ saved: s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id] })),
         }),
-        {
-            name: 'middle-cart-storage', // unique name for localStorage key
-        }
-    )
+        { name: "middle-bag", version: 1, partialize: ({ items, saved }) => ({ items, saved }) },
+    ),
 );
+
+export const cartCount = (s: CartState) => s.items.reduce((n, i) => n + i.quantity, 0);
+export const cartTotal = (s: CartState) => s.items.reduce((n, i) => n + i.price * i.quantity, 0);

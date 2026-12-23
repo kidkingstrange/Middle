@@ -1,40 +1,25 @@
-import { ProductForm } from "@/components/admin/ProductForm";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/auth";
+import { PageHead } from "@/components/admin/parts";
+import { ProductForm } from "@/components/admin/ProductForm";
+import type { Product } from "@/types";
+
+export const metadata: Metadata = { title: "Edit product" };
 
 export default async function EditProductPage({ params }: { params: { id: string } }) {
-    const supabase = createClient();
-
-    const { data: product, error } = await supabase
-        .from("products")
-        .select("*")
-        .eq("id", params.id)
-        .single();
-
-    if (error || !product) {
-        notFound();
-    }
-
+    const db = await requireAdmin();
+    const [{ data }, { data: file }] = await Promise.all([
+        db.from("products").select("*").eq("id", params.id).maybeSingle(),
+        db.from("product_files").select("path").eq("product_id", params.id).maybeSingle(),
+    ]);
+    if (!data) notFound();
+    const product = data as Product;
     return (
-        <div className="flex flex-col gap-6 max-w-5xl mx-auto">
-            <div className="flex items-center gap-4">
-                <Link href="/admin/products">
-                    <Button variant="outline" size="icon" className="h-8 w-8 hover:bg-primary-faint hover:text-primary-dark">
-                        <ArrowLeft className="h-4 w-4" />
-                    </Button>
-                </Link>
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-neutral-900">Edit Product</h1>
-                    <p className="text-neutral-400 mt-1">Make changes to {product.name}.</p>
-                </div>
-            </div>
-
-            <div className="mt-4">
-                <ProductForm initialData={product} />
-            </div>
-        </div>
+        <>
+            <PageHead title={product.name}>{product.is_active && <Link href={`/products/${product.slug}`} className="btn-outline">See it in the shop</Link>}</PageHead>
+            <ProductForm product={product} hasFile={Boolean(file?.path)} />
+        </>
     );
 }

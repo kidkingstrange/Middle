@@ -1,15 +1,16 @@
-import { ReactNode } from "react";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import type { Metadata } from "next";
+import { AdminNav } from "@/components/admin/AdminNav";
+import { requireAdmin } from "@/lib/auth";
 
-export default function AdminLayout({ children }: { children: ReactNode }) {
+export const metadata: Metadata = { title: { default: "Admin", template: "%s | Middle admin" }, robots: { index: false } };
+export const dynamic = "force-dynamic";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+    await requireAdmin();
     return (
-        <div className="flex min-h-screen w-full flex-col bg-neutral-100 md:flex-row">
-            <AdminSidebar />
-            <div className="flex flex-1 flex-col">
-                <main className="flex-1 p-4 md:p-8 pt-16 md:pt-8 w-full max-w-7xl mx-auto">
-                    {children}
-                </main>
-            </div>
+        <div className="min-h-screen bg-mist lg:grid lg:grid-cols-[14rem_1fr]">
+            <AdminNav />
+            <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 md:px-8">{children}</main>
         </div>
     );
 }

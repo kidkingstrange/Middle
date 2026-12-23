@@ -1,98 +1,43 @@
-import { NextResponse, type NextRequest } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { hasDatabase } from "@/lib/config";
 
+/** Keeps the login fresh and guards the pages that need one. Checkout is open to guests. */
 export async function middleware(request: NextRequest) {
-    let supabaseResponse = NextResponse.next({
-        request,
-    })
+    let response = NextResponse.next({ request });
+    if (!hasDatabase) return response;
 
-    const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                getAll() {
-                    return request.cookies.getAll()
-                },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-                    supabaseResponse = NextResponse.next({
-                        request,
-                    })
-                    cookiesToSet.forEach(({ name, value, options }) =>
-                        supabaseResponse.cookies.set(name, value, {
-                            ...options,
-                            domain: options?.domain,
-                            httpOnly: options?.httpOnly,
-                            maxAge: options?.maxAge,
-                            path: options?.path,
-                            sameSite: options?.sameSite as "lax" | "strict" | "none" | undefined,
-                            secure: options?.secure
-                        })
-                    )
-                },
+    const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+        cookies: {
+            getAll: () => request.cookies.getAll(),
+            setAll(list) {
+                list.forEach(({ name, value }) => request.cookies.set(name, value));
+                response = NextResponse.next({ request });
+                list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
             },
-        }
-    )
+        },
+    });
+    const { data: { user } } = await supabase.auth.getUser();
+    const { pathname } = request.nextUrl;
 
-    // Refresh session if expired
-    const { data: { user } } = await supabase.auth.getUser()
-    const pathname = request.nextUrl.pathname
+    const redirectTo = (path: string, next?: string) => {
+        const url = new URL(path, request.url);
+        if (next) url.searchParams.set("next", next);
+        const redirect = NextResponse.redirect(url);
+        response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+        return redirect;
+    };
 
-    // 1. Check Protected Admin Routes
-    if (pathname.startsWith('/admin')) {
-        if (!user) {
-            // Not logged in -> Redirect to login
-            const url = request.nextUrl.clone()
-            url.pathname = '/login'
-            return NextResponse.redirect(url)
-        }
-
-        // Check if the user is an admin from the `customers` table
-        const { data: customer } = await supabase
-            .from('customers')
-            .select('is_admin')
-            .eq('id', user.id)
-            .single()
-
-        if (!customer?.is_admin) {
-            // Logged in but not admin -> Redirect to home
-            const url = request.nextUrl.clone()
-            url.pathname = '/'
-            return NextResponse.redirect(url)
-        }
+    if (!user && (pathname.startsWith("/admin") || pathname === "/orders")) return redirectTo("/login", pathname);
+    if (user && pathname.startsWith("/admin")) {
+        const { data } = await supabase.from("customers").select("is_admin").eq("id", user.id).maybeSingle();
+        if (!data?.is_admin) return redirectTo("/");
     }
-
-    // 2. Check Customer Protected Routes (Orders, Checkout)
-    if (pathname.startsWith('/orders') || pathname.startsWith('/checkout')) {
-        if (!user) {
-            // Must be logged in to checkout or view orders
-            const url = request.nextUrl.clone()
-            url.pathname = '/login'
-            return NextResponse.redirect(url)
-        }
-    }
-
-    // 3. Prevent logged-in users from seeing Auth pages
-    if (user && (pathname.startsWith('/login') || pathname.startsWith('/register') || pathname.startsWith('/forgot-password'))) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/' // Redirect to home if they try to access login while already logged in
-        return NextResponse.redirect(url)
-    }
-
-    return supabaseResponse
+    if (user && ["/login", "/register", "/forgot-password"].includes(pathname)) return redirectTo("/");
+    return response;
 }
 
 export const config = {
-    matcher: [
-        /*
-         * Match all request paths except for the ones starting with:
-         * - _next/static (static files)
-         * - _next/image (image optimization files)
-         * - favicon.ico (favicon file)
-         * - images, icons (public assets)
-         * - api (API routes, some might need auth, handled internally)
-         */
-        '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api).*)',
-    ],
-}
+    // Shop pages are the same for everyone, so they skip this and stay fast.
+    matcher: ["/admin/:path*", "/orders", "/checkout/:path*", "/login", "/register", "/forgot-password", "/reset-password"],
+};

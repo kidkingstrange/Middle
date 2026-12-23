@@ -1,143 +1,68 @@
-'use client';
+"use client";
 
-import { useCartStore } from "@/store/cart";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { ShoppingCart, Trash2, Plus, Minus, Package, FileIcon } from "lucide-react";
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cartTotal, lineKey, useCart } from "@/store/cart";
+import { deliveryCost } from "@/lib/pricing";
 import { formatCurrency } from "@/lib/utils";
+import { useShop } from "./ShopContext";
+import { QuantityStepper } from "./QuantityStepper";
 
-interface CartSheetProps {
-    children?: React.ReactNode;
-}
+export function CartSheet() {
+    const { items, open, setOpen, remove, setQuantity } = useCart();
+    const subtotal = useCart(cartTotal);
+    const pathname = usePathname();
+    useEffect(() => setOpen(false), [pathname, setOpen]);
 
-export function CartSheet({ children }: CartSheetProps) {
-    const { items, removeItem, updateQuantity, getCartTotal, getCartCount } = useCartStore();
-    const isClient = typeof window !== 'undefined'; // Ensure hydration match
-
-    if (!isClient) {
-        return children ? <>{children}</> : (
-            <Button variant="ghost" size="icon" className="relative group hover:text-primary transition-colors">
-                <ShoppingCart className="w-5 h-5 flex-shrink-0" />
-            </Button>
-        );
-    }
-
+    const shop = useShop();
+    const ships = items.some((i) => i.product_type === "physical");
+    const delivery = deliveryCost(subtotal, ships, shop);
+    const toFree = ships && delivery > 0 && shop.freeDeliveryOver ? shop.freeDeliveryOver - subtotal : 0;
     return (
-        <Sheet>
-            <SheetTrigger asChild>
-                {children ? children : (
-                    <Button variant="ghost" size="icon" className="relative group hover:text-primary transition-colors">
-                        <ShoppingCart className="w-5 h-5 flex-shrink-0" />
-                        {getCartCount() > 0 && (
-                            <span className="absolute -top-1 -right-1 bg-accent text-neutral-900 text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                                {getCartCount()}
-                            </span>
-                        )}
-                    </Button>
-                )}
-            </SheetTrigger>
-            <SheetContent className="w-full sm:max-w-md flex flex-col pt-10">
-                <SheetHeader>
-                    <SheetTitle>Your Cart ({getCartCount()})</SheetTitle>
+        <Sheet open={open} onOpenChange={setOpen}>
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+                <SheetHeader className="space-y-0 border-b px-5 py-5 text-left">
+                    <SheetTitle className="text-xl">Your bag</SheetTitle>
+                    <SheetDescription className="sr-only">Review items before checkout</SheetDescription>
                 </SheetHeader>
-
-                <div className="flex-1 overflow-y-auto py-6 space-y-6">
-                    {items.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-full space-y-4 text-center">
-                            <ShoppingCart className="w-12 h-12 text-neutral-200" />
-                            <p className="text-lg font-medium text-neutral-900">Your cart is empty</p>
-                            <p className="text-sm text-neutral-500 max-w-[200px]">Looks like you haven&apos;t added anything to your cart yet.</p>
-                            <Button asChild className="btn-primary mt-4" variant="default">
-                                <Link href="/products">Start Shopping</Link>
-                            </Button>
-                        </div>
-                    ) : (
-                        items.map((item) => (
-                            <div key={item.id} className="flex gap-4 border-b border-primary/10 pb-4">
-                                {/* Product Image */}
-                                <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-md border border-primary/10 bg-primary-faint flex items-center justify-center">
-                                    {item.image_url ? (
-                                        <Image
-                                            src={item.image_url}
-                                            alt={item.name}
-                                            width={80}
-                                            height={80}
-                                            className="h-full w-full object-cover object-center"
-                                        />
-                                    ) : (
-                                        item.product_type === 'digital' ? <FileIcon className="w-8 h-8 text-primary/40" /> : <Package className="w-8 h-8 text-primary/40" />
-                                    )}
-                                </div>
-
-                                {/* Product Details */}
-                                <div className="flex flex-1 flex-col">
-                                    <div>
-                                        <div className="flex justify-between text-base font-medium text-neutral-900 mb-1">
-                                            <h3 className="line-clamp-2 leading-tight">
-                                                <Link href={`/products/${item.product_id}`} className="hover:text-primary transition-colors">
-                                                    {item.name}
-                                                </Link>
-                                            </h3>
-                                            <p className="ml-4 tabular-nums">{formatCurrency(item.price * item.quantity)}</p>
-                                        </div>
-                                        <p className="mt-1 text-xs text-neutral-500 uppercase tracking-wider">{item.product_type}</p>
-                                    </div>
-                                    <div className="flex flex-1 items-end justify-between text-sm">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-neutral-500">Qty</span>
-                                            <div className="flex items-center rounded-md border border-primary/20 bg-background h-8">
-                                                <button
-                                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                                    className="w-8 h-full flex items-center justify-center text-neutral-500 hover:text-primary hover:bg-primary-faint transition-colors disabled:opacity-50"
-                                                    disabled={item.quantity <= 1 || item.product_type === 'digital'}
-                                                >
-                                                    <Minus className="w-3 h-3" />
-                                                </button>
-                                                <span className="w-8 text-center text-sm font-medium tabular-nums select-none">{item.quantity}</span>
-                                                <button
-                                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                                    className="w-8 h-full flex items-center justify-center text-neutral-500 hover:text-primary hover:bg-primary-faint transition-colors disabled:opacity-50"
-                                                    disabled={item.quantity >= item.stock_quantity || item.product_type === 'digital'}
-                                                >
-                                                    <Plus className="w-3 h-3" />
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex">
-                                            <button
-                                                type="button"
-                                                onClick={() => removeItem(item.id)}
-                                                className="font-medium text-error hover:text-error/80 flex items-center gap-1 transition-colors"
-                                            >
-                                                <Trash2 className="w-4 h-4" />
-                                                <span className="sr-only">Remove</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        ))
-                    )}
-                </div>
-
-                {items.length > 0 && (
-                    <div className="border-t border-primary/10 py-6 space-y-4">
-                        <div className="flex justify-between text-base font-medium text-neutral-900">
-                            <p>Subtotal</p>
-                            <p className="tabular-nums">{formatCurrency(getCartTotal())}</p>
-                        </div>
-                        <p className="text-xs text-neutral-500 text-center">
-                            Shipping and taxes calculated at checkout.
-                        </p>
-                        <div className="mt-6">
-                            <Button asChild className="w-full btn-primary h-12 text-lg font-semibold shadow-md hover:shadow-lg transition-all" variant="default">
-                                <Link href="/checkout">Proceed to Checkout</Link>
-                            </Button>
-                        </div>
+                {items.length === 0 ? (
+                    <div className="flex flex-1 flex-col items-start justify-center gap-5 px-5">
+                        <p className="text-2xl font-semibold tracking-tight">Nothing in here yet.</p>
+                        <Link href="/products" onClick={() => setOpen(false)} className="btn-primary">Browse the shop</Link>
                     </div>
+                ) : (
+                    <>
+                        <ul className="flex-1 divide-y overflow-y-auto px-5">
+                            {items.map((i) => (
+                                <li key={lineKey(i)} className="flex gap-4 py-5">
+                                    <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-sm bg-mist">
+                                        {i.image_url && <Image src={i.image_url} alt="" fill sizes="80px" className="object-cover" />}
+                                    </div>
+                                    <div className="flex min-w-0 flex-1 flex-col">
+                                        <div className="flex justify-between gap-3">
+                                            <span><Link href={`/products/${i.slug}`} className="font-medium leading-snug hover:underline">{i.name}</Link>{i.option && <span className="block text-sm text-sub">{i.option}</span>}</span>
+                                            <span >{formatCurrency(i.price * i.quantity)}</span>
+                                        </div>
+                                        <div className="mt-auto flex items-center justify-between pt-2">
+                                            {i.product_type === "physical"
+                                                ? <QuantityStepper value={i.quantity} max={i.stock_quantity} onChange={(n) => setQuantity(lineKey(i), n)} label={i.name} />
+                                                : <span className="text-sm text-sub">Instant download</span>}
+                                            <button type="button" onClick={() => remove(lineKey(i))} className="link min-h-11 text-sm text-sub" aria-label={`Remove ${i.name}`}>Remove</button>
+                                        </div>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="space-y-2 border-t px-5 pb-6 pt-4">
+                            {toFree > 0 && <p className="rounded-md bg-lilac/60 px-3 py-2.5 text-[15px] text-plum">Spend {formatCurrency(toFree)} more and delivery is free.</p>}
+                            <p className="flex justify-between text-sm text-sub"><span>Delivery</span><span>{!ships ? "Nothing to ship" : delivery ? formatCurrency(delivery) : "Free"}</span></p>
+                            <p className="flex justify-between text-lg font-semibold"><span>Total</span><span>{formatCurrency(subtotal + delivery)}</span></p>
+                            <Link href="/checkout" className="btn-primary !mt-4 w-full">Check out</Link>
+                        </div>
+                    </>
                 )}
             </SheetContent>
         </Sheet>

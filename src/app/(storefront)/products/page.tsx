@@ -1,62 +1,36 @@
-import { createClient } from "@/lib/supabase/server";
-import { ProductCard } from "@/components/storefront/ProductCard";
-import { PackageX } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { filterProducts, getCategories, getProducts } from "@/lib/catalog";
+import { ProductGrid } from "@/components/storefront/ProductCard";
+import { ShopFilters } from "@/components/storefront/ShopFilters";
 
-export const revalidate = 3600;
+export const metadata: Metadata = { title: "Shop", alternates: { canonical: "/products" } };
 
-export default async function ProductsCatalogPage({
-    searchParams,
-}: {
-    searchParams: { [key: string]: string | string[] | undefined }
-}) {
-    const supabase = createClient();
+type Search = Record<string, string | string[] | undefined>;
 
-    // Parse URL types, e.g. /products?type=digital
-    const typeFilter = typeof searchParams.type === 'string' ? searchParams.type : null;
+export default async function ProductsPage({ searchParams }: { searchParams: Search }) {
+    const one = (k: string) => (typeof searchParams[k] === "string" ? (searchParams[k] as string) : undefined);
+    const filters = { q: one("q"), category: one("category"), type: one("type"), sale: one("sale"), sort: one("sort") };
+    const all = await getProducts();
+    const found = filterProducts(all, filters);
 
-    let query = supabase
-        .from('products')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-
-    if (typeFilter && (typeFilter === 'physical' || typeFilter === 'digital')) {
-        query = query.eq('product_type', typeFilter);
-    }
-
-    const { data: products } = await query;
+    const title = filters.q ? `“${filters.q}”`
+        : filters.category ?? (filters.sale ? "Reduced" : filters.type === "digital" ? "Downloads" : filters.type === "physical" ? "To your door" : "Everything");
 
     return (
-        <div className="w-full pb-24 pt-12">
-            <div className="container">
-                {/* Header */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12 border-b border-primary/10 pb-8">
-                    <div>
-                        <h1 className="text-4xl font-serif font-bold text-neutral-900 mb-2">
-                            {typeFilter === 'digital' ? 'Digital Downloads' :
-                                typeFilter === 'physical' ? 'Physical Goods' :
-                                    'All Products'}
-                        </h1>
-                        <p className="text-lg text-neutral-500">
-                            {products?.length || 0} items available
-                        </p>
-                    </div>
-                </div>
-
-                {/* Grid */}
-                {(!products || products.length === 0) ? (
-                    <div className="flex flex-col items-center justify-center py-32 text-center bg-neutral-50 rounded-2xl border border-neutral-100">
-                        <PackageX className="w-16 h-16 text-neutral-300 mb-4" />
-                        <h2 className="text-2xl font-serif font-semibold text-neutral-900 mb-2">No products found</h2>
-                        <p className="text-neutral-500 max-w-sm">
-                            We couldn&apos;t find any items matching your criteria. Try adjusting your filters or check back later.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
-                        {products.map(product => (
-                            <ProductCard key={product.id} product={product} />
-                        ))}
+        <div className="container pb-20 pt-8 md:pt-12">
+            <div className="mb-6 flex items-baseline justify-between gap-4">
+                <h1 className="break-words text-4xl md:text-6xl">{title}</h1>
+                <p className="shrink-0 text-sub" role="status">{found.length} {found.length === 1 ? "item" : "items"}</p>
+            </div>
+            <Suspense><ShopFilters categories={getCategories(all).map((c) => c.name)} /></Suspense>
+            <div className="mt-8">
+                {found.length ? <ProductGrid products={found} priority={4} /> : (
+                    <div className="py-16">
+                        <h2 className="text-2xl">Nothing matches that.</h2>
+                        <p className="mb-6 mt-2 text-sub">Try a shorter word, or clear the filters.</p>
+                        <Link href="/products" className="btn-primary">See everything</Link>
                     </div>
                 )}
             </div>
