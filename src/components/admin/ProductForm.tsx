@@ -121,7 +121,7 @@ export function ProductForm({ product, hasFile = false }: { product?: Product; h
                 {type === "physical"
                     ? <Stock product={product} options={options} setOptions={setOptions} />
                     : <div><label className="label" htmlFor="file">Download file</label><input id="file" type="file" onChange={(e) => setDownload(e.target.files?.[0] ?? null)} className="block w-full text-sm file:mr-3 file:h-11 file:rounded-md file:border file:border-solid file:border-input file:bg-white file:px-4" /><p className="mt-2 text-sm text-sub">{hasFile ? "A file is attached. Choose another to replace it." : "Only people who have paid can open it."}</p></div>}
-                <div><label className="label" htmlFor="category">Category</label><input id="category" name="category" maxLength={40} defaultValue={product?.category ?? ""} placeholder="Home, Tech, Fashion" className="field" /></div>
+                <div><label className="label" htmlFor="category">Category</label><input id="category" name="category" maxLength={40} defaultValue={product?.category ?? ""} placeholder="Charging, Audio, Keyboards and mice" className="field" /></div>
                 <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="is_active" defaultChecked={product?.is_active ?? true} className="size-5 accent-plum" /> On sale in the shop</label>
                 <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="featured" defaultChecked={product?.tags?.includes("featured")} className="size-5 accent-plum" /> Show at the top of the home page</label>
                 <button className="btn-primary w-full" disabled={saving}>{saving ? "Saving…" : product ? "Save changes" : "Add product"}</button>

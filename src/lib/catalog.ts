@@ -6,7 +6,8 @@ import demo from "./demo-products.json";
 
 const COLUMNS = "id,name,slug,description,price,compare_at_price,product_type,category,tags,images,stock_quantity,options,option_label,is_active,created_at";
 
-const demoProducts: Product[] = demo.map((p, i) => ({
+const samples: (typeof demo[number] & { options?: Product["options"] })[] = demo;
+const demoProducts: Product[] = samples.map((p, i) => ({
     ...p,
     id: `demo-${p.slug}`,
     product_type: p.product_type as Product["product_type"],

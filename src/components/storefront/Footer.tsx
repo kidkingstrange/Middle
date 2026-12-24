@@ -5,7 +5,7 @@ import type { Settings } from "@/lib/settings";
 import { Newsletter } from "./Newsletter";
 
 const GROUPS = [
-    { title: "Shop", links: [["Everything", "/products"], ["To your door", "/products?type=physical"], ["Downloads", "/products?type=digital"], ["Reduced", "/products?sale=1"]] },
+    { title: "Shop", links: [["Everything", "/products"], ...(store.showDownloads ? [["To your door", "/products?type=physical"], ["Downloads", "/products?type=digital"]] : []), ["Reduced", "/products?sale=1"]] },
     { title: "Help", links: [["Delivery and payment", "/help"], ["Your orders", "/orders"], ["Saved items", "/saved"], ["Privacy", "/privacy"]] },
 ];
 

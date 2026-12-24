@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
+import { store } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
 const TYPES = [["", "Everything"], ["physical", "To your door"], ["digital", "Downloads"]];
@@ -24,12 +25,12 @@ export function ShopFilters({ categories }: { categories: string[] }) {
 
     return (
         <div className={cn("flex flex-wrap items-center gap-2 border-y py-3 transition-opacity", pending && "opacity-60")} aria-busy={pending}>
-            <div className="flex w-full rounded-md bg-mist p-1 sm:w-auto" role="group" aria-label="Kind of product">
+            {store.showDownloads && <div className="flex w-full rounded-md bg-mist p-1 sm:w-auto" role="group" aria-label="Kind of product">
                 {TYPES.map(([value, label]) => (
                     <button key={value} type="button" aria-pressed={get("type") === value} onClick={() => set({ type: value, category: "" })}
                         className={cn("h-9 flex-1 whitespace-nowrap rounded-sm px-3 text-[15px]", get("type") === value ? "bg-plum text-white" : "hover:bg-lilac")}>{label}</button>
                 ))}
-            </div>
+            </div>}
             <select aria-label="Category" value={get("category")} onChange={(e) => set({ category: e.target.value })} className={cn(select, "flex-1 sm:flex-none")}>
                 <option value="">All categories</option>
                 {categories.map((c) => <option key={c}>{c}</option>)}

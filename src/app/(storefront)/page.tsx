@@ -28,7 +28,7 @@ export default async function HomePage() {
                 <div className="lg:grid lg:min-h-[min(640px,calc(100vh-4rem))] lg:grid-cols-[1fr_minmax(0,36%)_1fr]">
                     <div className="flex flex-col justify-center px-4 pb-8 pt-10 md:px-8 lg:py-12 xl:pl-12 xl:pr-10">
                         <h1 className="text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-[clamp(2.75rem,4.6vw,4.5rem)]">{store.tagline}</h1>
-                        <p className="mt-5 max-w-sm text-lg text-lilac">For your home, your desk and your wardrobe, delivered anywhere in Nigeria.</p>
+                        <p className="mt-5 max-w-sm text-lg text-lilac">Chargers, power banks, keyboards and mice, delivered anywhere in Nigeria.</p>
                         <Link href="/products" className="btn-light mt-7 self-start">Shop everything</Link>
                     </div>
                     {hero && (
@@ -77,7 +77,7 @@ export default async function HomePage() {
 
             {newIn.length > 0 && <Shelf title="New in" href="/products" link="See everything"><ProductGrid products={newIn} row /></Shelf>}
             {reduced.length > 0 && <Shelf title="Now for less" href="/products?sale=1" link="See all reduced" className="bg-lilac/50 py-16 md:py-20"><ProductGrid products={reduced} row /></Shelf>}
-            {downloads.length > 0 && (
+            {store.showDownloads && downloads.length > 0 && (
                 <Shelf title="Yours the minute you pay" href="/products?type=digital" link="See all downloads" className="py-16 md:py-20" intro="Presets, kits and audio. No delivery, no waiting.">
                     <ProductGrid products={downloads} row />
                 </Shelf>

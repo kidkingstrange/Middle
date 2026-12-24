@@ -6,7 +6,7 @@ import "./globals.css";
 
 const onest = Onest({ subsets: ["latin", "latin-ext"], variable: "--font-onest" });
 
-const description = "Things for your home, desk and wardrobe, plus instant downloads. Pay by card, transfer or USSD, with delivery across Nigeria.";
+const description = "Chargers, power banks, keyboards, mice and audio. Pay by card, transfer or USSD, with delivery across Nigeria.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(store.url),

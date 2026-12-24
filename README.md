@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-With no keys it runs on a sample catalogue (`src/lib/demo-products.json`) with a preview banner, and ordering is off.
+Until `NEXT_PUBLIC_SHOP_OPEN` is `true` it runs on a sample catalogue (`src/lib/demo-products.json`) with a preview banner, and ordering is off.
 
 ## Go live
 
@@ -18,7 +18,8 @@ With no keys it runs on a sample catalogue (`src/lib/demo-products.json`) with a
 3. **Paystack.** Set the webhook to `https://<your site>/api/webhooks/paystack`.
 4. **Admin.** Create an account in the shop, then run `update middle.customers set is_admin = true where email = '<you>';`
 5. **Settings.** In the shop's admin, open Settings: delivery fee, delivery times, returns policy, contact details, and where order alerts go.
-6. **Email.** Receipts, delivery updates, order alerts and campaigns need `RESEND_API_KEY` and `EMAIL_FROM`. Without them the shop still sells, silently.
+6. **Open.** Set `NEXT_PUBLIC_SHOP_OPEN` to `true` on your host and redeploy. Do this only after steps 1 to 3, or the product pages will fail.
+7. **Email.** Receipts, delivery updates, order alerts and campaigns need `RESEND_API_KEY` and `EMAIL_FROM`. Without them the shop still sells, silently.
 
 ## How an order works
 

@@ -33,7 +33,7 @@ const lines = (o: Order) => `<table width="100%" style="border-collapse:collapse
 
 export const sendReceipt = (o: Order) => send(o.email, `Order ${o.order_number} confirmed`, layout(
     `<h1 style="font-size:24px">Thank you. Your order is confirmed.</h1><p>Order ${o.order_number}</p>${lines(o)}${button(link(o), "View your order")}`,
-    "Keep this email: the button is your private link to track the order and get any downloads."));
+    `Keep this email: the button is your private link to track the order${store.showDownloads ? " and get any downloads" : ""}.`));
 
 export const sendShipped = (o: Order) => send(o.email, `Order ${o.order_number} is on its way`, layout(
     `<h1 style="font-size:24px">Your order is on its way.</h1><p>${o.items.filter((i) => i.product_type === "physical").map((i) => escapeHtml(itemTitle(i))).join("<br>")}</p>${o.delivery_note ? paragraphs(o.delivery_note) : ""}${button(link(o), "Follow your order")}`));

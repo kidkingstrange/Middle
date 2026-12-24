@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cartCount, useCart } from "@/store/cart";
-import { hasDatabase } from "@/lib/config";
+import { hasDatabase, store } from "@/lib/config";
 import { CartSheet } from "./CartSheet";
 
 const LINKS = [
     { name: "Shop all", href: "/products" },
-    { name: "Downloads", href: "/products?type=digital" },
+    ...(store.showDownloads ? [{ name: "Downloads", href: "/products?type=digital" }] : []),
     { name: "Reduced", href: "/products?sale=1" },
     { name: "Help", href: "/help" },
 ];

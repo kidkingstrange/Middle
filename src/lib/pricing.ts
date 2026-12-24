@@ -17,5 +17,5 @@ export function deliveryCost(subtotal: number, ships: boolean, t: DeliveryTerms)
     return t.deliveryFee;
 }
 
-/** "Cloud Crew Sweatshirt, M" */
+/** "Charging Cable, 2m" */
 export const itemTitle = (i: { name: string; option?: string | null }) => (i.option ? `${i.name}, ${i.option}` : i.name);

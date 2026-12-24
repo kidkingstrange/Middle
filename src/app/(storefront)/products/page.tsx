@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { store } from "@/lib/config";
 import { filterProducts, getCategories, getProducts } from "@/lib/catalog";
 import { ProductGrid } from "@/components/storefront/ProductCard";
 import { ShopFilters } from "@/components/storefront/ShopFilters";
@@ -11,7 +12,7 @@ type Search = Record<string, string | string[] | undefined>;
 
 export default async function ProductsPage({ searchParams }: { searchParams: Search }) {
     const one = (k: string) => (typeof searchParams[k] === "string" ? (searchParams[k] as string) : undefined);
-    const filters = { q: one("q"), category: one("category"), type: one("type"), sale: one("sale"), sort: one("sort") };
+    const filters = { q: one("q"), category: one("category"), type: store.showDownloads ? one("type") : undefined, sale: one("sale"), sort: one("sort") };
     const all = await getProducts();
     const found = filterProducts(all, filters);
 

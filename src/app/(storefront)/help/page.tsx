@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { store } from "@/lib/config";
 import { getSettings, type Settings } from "@/lib/settings";
 import { formatCurrency } from "@/lib/utils";
 
@@ -8,12 +9,12 @@ export const metadata: Metadata = { title: "Delivery and payment", alternates: {
 export const revalidate = 60;
 
 const questions = (s: Settings): [string, string][] => [
-    ["What does delivery cost?", `${formatCurrency(s.deliveryFee)} per order, to any state in Nigeria. It stays the same however many items you buy.${s.freeDeliveryOver ? ` Orders of ${formatCurrency(s.freeDeliveryOver)} or more are delivered free.` : ""} Downloads have no delivery charge.`],
+    ["What does delivery cost?", `${formatCurrency(s.deliveryFee)} per order, to any state in Nigeria. It stays the same however many items you buy.${s.freeDeliveryOver ? ` Orders of ${formatCurrency(s.freeDeliveryOver)} or more are delivered free.` : ""}${store.showDownloads ? " Downloads have no delivery charge." : ""}`],
     ...(s.deliveryTime ? [["How long does delivery take?", s.deliveryTime] as [string, string]] : []),
     ["How can I pay?", "By card, bank transfer or USSD. Payment happens on Paystack's own page, so we never see or store your card details."],
     ["Do I need an account?", "No. Check out as a guest and we give you a private link to your order. With an account, all your orders are listed in one place."],
     ["How do I follow my order?", "Open your order page. It shows when we are packing your order, when it is on the way and when it has arrived. The link appears right after you pay."],
-    ["Where is my download?", "On your order page, as soon as the payment clears. You can come back and download it again."],
+    ...(store.showDownloads ? [["Where is my download?", "On your order page, as soon as the payment clears. You can come back and download it again."] as [string, string]] : []),
     ["I was charged but my order says unpaid.", "Bank transfers can take a few minutes to confirm. Open your order page again and it checks with Paystack for you. Please don't pay a second time."],
 ];
 
